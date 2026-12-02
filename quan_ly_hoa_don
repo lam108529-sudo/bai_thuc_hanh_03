@@ -1,15 +1,12 @@
 #include <iostream>
 #include <string>
 using namespace std;
-
-// Lớp cha: Hóa đơn (tương ứng lớp NV trong vở)
 class HoaDon {
 protected:
     string maHD;
     string ngayLap;
     int soLuong;
     float donGia;
-
 public:
     HoaDon() {
         maHD = "";
@@ -17,21 +14,18 @@ public:
         soLuong = 0;
         donGia = 0;
     }
-
     HoaDon(string ma, string ngay, int sl, float dg) {
         maHD = ma;
         ngayLap = ngay;
         soLuong = sl;
         donGia = dg;
     }
-
     virtual void nhap();
     virtual void xuat();
     virtual float thanhTien() {
         return soLuong * donGia;
     }
 };
-
 void HoaDon::nhap() {
     cout << "Nhap ma hoa don: ";
     getline(cin, maHD);
@@ -43,7 +37,6 @@ void HoaDon::nhap() {
     cin >> donGia;
     cin.ignore();
 }
-
 void HoaDon::xuat() {
     cout << "Ma HD: " << maHD
          << ", Ngay lap: " << ngayLap
@@ -52,20 +45,17 @@ void HoaDon::xuat() {
          << ", Thanh tien: " << thanhTien() << endl;
 }
 
-// Lớp con: Hóa đơn có thông tin khách hàng (tương ứng lớp CB : public NV)
 class HoaDonKhachHang : public HoaDon {
 private:
     string tenKH;
     string sdt;
-    float giamGia; // Tính theo % (ví dụ: 10 nghĩa là giảm 10%)
-
+    float giamGia;
 public:
     HoaDonKhachHang() : HoaDon() {
         tenKH = "";
         sdt = "";
         giamGia = 0;
     }
-
     void nhap();
     void xuat();
     float thanhTien() {
@@ -73,7 +63,6 @@ public:
         return tong - (tong * giamGia / 100);
     }
 };
-
 void HoaDonKhachHang::nhap() {
     HoaDon::nhap();
     cout << "Nhap ten khach hang: ";
@@ -84,7 +73,6 @@ void HoaDonKhachHang::nhap() {
     cin >> giamGia;
     cin.ignore();
 }
-
 void HoaDonKhachHang::xuat() {
     HoaDon::xuat();
     cout << "   -> Khach hang: " << tenKH
@@ -92,13 +80,11 @@ void HoaDonKhachHang::xuat() {
          << ", Giam gia: " << giamGia << "%"
          << ", Tong thanh toan: " << thanhTien() << endl;
 }
-
 int main() {
     HoaDon *p[100];
     int n;
     cout << "Nhap so luong hoa don: ";
     cin >> n;
-
     for (int i = 0; i < n; i++) {
         int tl;
         cout << "\nNhap loai hoa don - Co thong tin KH (1), Hoa don le (2): ";
@@ -115,11 +101,9 @@ int main() {
         }
         p[i]->nhap();
     }
-
     cout << "\n--- DANH SACH HOA DON ---\n";
     for (int i = 0; i < n; i++) {
         p[i]->xuat();
     }
-
     return 0;
 }
