@@ -1,0 +1,93 @@
+#include<stdio.h>
+#include<iostream>
+#include<string.h>
+using namespace std;
+class NV{
+	string ten;
+	int ma;
+	float hsl;
+	int pc;
+public:
+	NV(){
+		ten="";
+		ma=0;
+		hsl=0;
+		pc=0;
+	}
+	NV(string name,int manv,float hs,int pccv){
+		ten=name;ma=manv;hsl=hs;pc=pccv;
+	}
+	virtual void nhap();
+	virtual void in();
+	virtual float luong(){
+		return hsl*2340+pc;
+	}	
+};
+void NV::nhap(){
+	cout<<"Nhap ten nhan vien: ";
+	getline(cin,ten);
+	cout<<"Nhap ma nhan vien: ";
+	cin>>ma;
+	cout<<"Nhap he so luong: ";
+	cin>>hsl;
+	cout<<"Nhap phu cap nhan vien: ";
+	cin>>pc;
+	cin.ignore();
+}
+void NV::in(){
+	cout<<"Ten: "<<ten<<" - "<<"Ma: "<<ma<<" - "<<"Hsl: "<<hsl<<" - "<<"Phu cap: "<<pc<<" - "<<"Luong: "<<luong()<<endl; 
+} 
+class CB:public NV{
+	string cv;
+	float pccv;
+	public:
+		CB():NV(){
+			cv="";
+			pccv=0;
+		} 
+		void nhap();
+		void in();
+		float luong(){
+			return NV::luong()+pccv;
+		};
+}; 
+void CB::nhap(){
+	NV::nhap();
+	cout<<"Nhap chuc vu: ";
+	getline(cin,cv);
+	cout<<"Nhap phu cap can bo: ";
+	cin>>pccv;
+	cin.ignore();
+}
+void CB::in(){
+	NV::in();
+	cout<<"Chuc vu: "<<cv<<" - "<<"Phu cap cv: "<<pccv<<endl;
+} 
+int main(){
+	NV *p[100];
+	int n;
+	cout<<"Nhap sl nhan vien trong cty: ";
+	cin>>n;
+	for(int i=0;i<n;i++){
+		int tl;
+		cout<<"Nhap CB(1), NV(2): ";
+		cin>>tl;
+		cin.ignore(1000, '\n');
+		if(tl==1){
+			p[i]=new CB();
+		}
+		else if(tl==2){
+			p[i]=new NV();
+		}
+		else{
+			cout << "Lua chon khong hop le, mac dinh tao NV hop le.\n";
+            p[i] = new NV();
+		}
+		p[i]->nhap();
+	}
+	cout << "\n--- DANH SACH NHAN VIEN ---\n";
+    for (int i = 0; i < n; i++) {
+        p[i]->in();
+    }
+    return 0;
+}
