@@ -96,3 +96,556 @@ int main(){
 	in(&ds);
 	return 0;
 }
+#include <iostream>
+#include <string>
+#include <iomanip>
+#include <cstdlib>
+#include <ctime>
+#include <cctype>
+#include <limits>
+
+class Vehicle {
+private:
+    int vehicleID;
+    std::string vehicleType;
+    int entryTime;
+    int parkingDuration;
+    double parkingFee;
+
+    std::string normalizeType(const std::string& type) const {
+        std::string lower;
+        for (size_t i = 0; i < type.length(); ++i) {
+            lower += static_cast<char>(std::tolower(static_cast<unsigned char>(type[i])));
+        }
+        if (lower == "car") return "Car";
+        if (lower == "motorcycle") return "Motorcycle";
+        if (lower == "bicycle") return "Bicycle";
+        return type;
+    }
+
+public:
+    Vehicle()
+        : vehicleID(0), vehicleType("Car"), entryTime(0), parkingDuration(1), parkingFee(0.0) {}
+
+    Vehicle(int id, const std::string& type, int entry, int duration)
+        : vehicleID(id), vehicleType(normalizeType(type)), entryTime(entry), parkingDuration(duration), parkingFee(0.0) {
+        calculateFee();
+    }
+
+    int getVehicleID() const { return vehicleID; }
+    std::string getVehicleType() const { return vehicleType; }
+    int getEntryTime() const { return entryTime; }
+    int getParkingDuration() const { return parkingDuration; }
+    double getParkingFee() const { return parkingFee; }
+
+    void setVehicleID(int id) { vehicleID = id; }
+
+    void setVehicleType(const std::string& type) {
+        vehicleType = normalizeType(type);
+        calculateFee();
+    }
+
+    void setEntryTime(int entry) {
+        entryTime = entry;
+        calculateFee();
+    }
+
+    void setParkingDuration(int duration) {
+        parkingDuration = duration;
+        calculateFee();
+    }
+
+    void setParkingFee(double fee) { parkingFee = fee; }
+
+    void calculateFee() {
+        double baseRate = 0.0;
+        if (vehicleType == "Car") {
+            baseRate = 6.0;
+        } else if (vehicleType == "Motorcycle") {
+            baseRate = 4.0;
+        } else if (vehicleType == "Bicycle") {
+            baseRate = 2.0;
+        }
+
+        bool isPeak = ((entryTime >= 6 && entryTime < 10) || (entryTime >= 15 && entryTime < 19));
+
+        int firstTwoHours = (parkingDuration < 2) ? parkingDuration : 2;
+        int extraHours = (parkingDuration > 2) ? (parkingDuration - 2) : 0;
+
+        double firstTwoRate = isPeak ? (baseRate * 1.30) : (baseRate * 0.95);
+        double extraRate = baseRate * 0.90;
+
+        parkingFee = (firstTwoHours * firstTwoRate) + (extraHours * extraRate);
+    }
+
+    void display() const {
+        std::cout << "  - ID Xe: " << vehicleID
+                  << " | Loai: " << std::left << std::setw(10) << vehicleType
+                  << " | Gio vao: " << std::right << std::setw(2) << entryTime << "h"
+                  << " | Thoi luong: " << std::setw(2) << parkingDuration << "h"
+                  << " | Phi: $" << std::fixed << std::setprecision(2) << parkingFee
+                  << std::endl;
+    }
+};
+
+class ParkingLot {
+private:
+    int parkID;
+    char size;
+    static const int MAX_VEHICLES = 3;
+    Vehicle vehicles[MAX_VEHICLES];
+    int currentVehicleCount;
+
+    int getCapacityBySize() const {
+        char upperSize = static_cast<char>(std::toupper(static_cast<unsigned char>(size)));
+        if (upperSize == 'S') return 1;
+        if (upperSize == 'M') return 2;
+        return 3;
+    }
+
+public:
+    ParkingLot()
+        : parkID(0), size('S'), currentVehicleCount(0) {}
+
+    ParkingLot(int id, char lotSize)
+        : parkID(id), size(static_cast<char>(std::toupper(static_cast<unsigned char>(lotSize)))), currentVehicleCount(0) {}
+
+    int getParkID() const { return parkID; }
+    char getSize() const { return size; }
+    int getCurrentVehicleCount() const { return currentVehicleCount; }
+    int getMaxCapacity() const { return getCapacityBySize(); }
+
+    void setParkID(int id) { parkID = id; }
+    void setSize(char lotSize) { size = static_cast<char>(std::toupper(static_cast<unsigned char>(lotSize))); }
+
+    Vehicle getVehicleAt(int index) const {
+        if (index >= 0 && index < currentVehicleCount) {
+            return vehicles[index];
+        }
+        return Vehicle();
+    }
+
+    bool isFull() const {
+        int capacity = getCapacityBySize();
+        if (capacity > MAX_VEHICLES) capacity = MAX_VEHICLES;
+        return currentVehicleCount >= capacity;
+    }
+
+    bool addVehicle(const Vehicle& v) {
+        if (isFull()) {
+            return false;
+        }
+        vehicles[currentVehicleCount] = v;
+        currentVehicleCount++;
+        return true;
+    }
+
+    int findVehicleIndex(int vID) const {
+        for (int i = 0; i < currentVehicleCount; ++i) {
+            if (vehicles[i].getVehicleID() == vID) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    bool removeVehicle(int vID) {
+        int index = findVehicleIndex(vID);
+        if (index == -1) {
+            return false;
+        }
+        for (int i = index; i < currentVehicleCount - 1; ++i) {
+            vehicles[i] = vehicles[i + 1];
+        }
+        currentVehicleCount--;
+        return true;
+    }
+
+    void displayLotInfo() const {
+        std::cout << "Bai do ID: " << parkID
+                  << " | Kich thuoc: " << size
+                  << " | So xe: " << currentVehicleCount << "/" << getCapacityBySize()
+                  << std::endl;
+        if (currentVehicleCount == 0) {
+            std::cout << "  (Bai do hien dang trong)" << std::endl;
+        } else {
+            for (int i = 0; i < currentVehicleCount; ++i) {
+                vehicles[i].display();
+            }
+        }
+    }
+};
+
+class SystemInterface {
+private:
+    static const int MAX_LOTS = 10;
+    ParkingLot parkingLots[MAX_LOTS];
+    int currentLotCount;
+
+    int readInt(const std::string& prompt) {
+        int value;
+        while (true) {
+            std::cout << prompt;
+            std::cin >> value;
+            if (std::cin.fail()) {
+                std::cin.clear();
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                std::cout << "Loi nhap lieu! Vui long nhap mot so nguyen hop le.\n";
+            } else {
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                return value;
+            }
+        }
+    }
+
+    int readIntInRange(const std::string& prompt, int minVal, int maxVal) {
+        while (true) {
+            int value = readInt(prompt);
+            if (value >= minVal && value <= maxVal) {
+                return value;
+            }
+            std::cout << "Gia tri phai nam trong khoang [" << minVal << " - " << maxVal << "]. Vui long nhap lai.\n";
+        }
+    }
+
+    char readLotSize(const std::string& prompt) {
+        std::string input;
+        while (true) {
+            std::cout << prompt;
+            std::getline(std::cin, input);
+            if (input.length() == 1) {
+                char c = static_cast<char>(std::toupper(static_cast<unsigned char>(input[0])));
+                if (c == 'S' || c == 'M' || c == 'L') {
+                    return c;
+                }
+            }
+            std::cout << "Kich thuoc khong hop le! Chi chap nhan 'S', 'M', hoac 'L'.\n";
+        }
+    }
+
+    std::string readVehicleType(const std::string& prompt) {
+        std::string input;
+        while (true) {
+            std::cout << prompt;
+            std::getline(std::cin, input);
+            std::string lower;
+            for (size_t i = 0; i < input.length(); ++i) {
+                lower += static_cast<char>(std::tolower(static_cast<unsigned char>(input[i])));
+            }
+            if (lower == "car") return "Car";
+            if (lower == "motorcycle") return "Motorcycle";
+            if (lower == "bicycle") return "Bicycle";
+            std::cout << "Loai xe khong hop le! Chi chap nhan Car, Motorcycle, hoac Bicycle.\n";
+        }
+    }
+
+    int findLotIndex(int pID) const {
+        for (int i = 0; i < currentLotCount; ++i) {
+            if (parkingLots[i].getParkID() == pID) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    void createParkingLot() {
+        if (currentLotCount >= MAX_LOTS) {
+            std::cout << "He thong da dat gioi han toi da " << MAX_LOTS << " bai do xe!\n";
+            return;
+        }
+
+        int pID = readInt("Nhap ma bai do (parkID): ");
+        if (isParkIDExists(pID)) {
+            int newID = generateRandomID();
+            while (isParkIDExists(newID)) {
+                newID = generateRandomID();
+            }
+            std::cout << "Canh bao: parkID " << pID << " da ton tai! Tu dong gan ID ngau nhien: " << newID << "\n";
+            pID = newID;
+        }
+
+        char size = readLotSize("Nhap kich thuoc bai do (S/M/L): ");
+        parkingLots[currentLotCount] = ParkingLot(pID, size);
+        currentLotCount++;
+        std::cout << "Tao bai do thanh cong (ID: " << pID << ", Kich thuoc: " << size << ").\n";
+    }
+
+    void addVehicleToLot() {
+        if (currentLotCount == 0) {
+            std::cout << "Hien chua co bai do nao trong he thong. Vui long tao bai do truoc!\n";
+            return;
+        }
+
+        int availableLotIndex = -1;
+        for (int i = 0; i < currentLotCount; ++i) {
+            if (!parkingLots[i].isFull()) {
+                availableLotIndex = i;
+                break;
+            }
+        }
+
+        if (availableLotIndex == -1) {
+            std::cout << "Canh bao: Tat ca cac bai do hien co deu da day!\n";
+            return;
+        }
+
+        int vID = readInt("Nhap ma xe (vehicleID): ");
+        if (isVehicleIDExists(vID)) {
+            int newID = generateRandomID();
+            while (isVehicleIDExists(newID)) {
+                newID = generateRandomID();
+            }
+            std::cout << "Canh bao: vehicleID " << vID << " da ton tai! Tu dong gan ID ngau nhien: " << newID << "\n";
+            vID = newID;
+        }
+
+        std::string vType = readVehicleType("Nhap loai xe (Car/Motorcycle/Bicycle): ");
+        int entry = readIntInRange("Nhap gio vao bai (0 - 23): ", 0, 23);
+        int duration = readIntInRange("Nhap so gio do du kien (1 - 23): ", 1, 23);
+
+        Vehicle newVehicle(vID, vType, entry, duration);
+        if (parkingLots[availableLotIndex].addVehicle(newVehicle)) {
+            std::cout << "Them xe thanh cong vao bai do ID " << parkingLots[availableLotIndex].getParkID()
+                      << ". Phi du kien: $" << std::fixed << std::setprecision(2) << newVehicle.getParkingFee() << "\n";
+        } else {
+            std::cout << "Khong the them xe vao bai do.\n";
+        }
+    }
+
+    void removeParkingLot() {
+        if (currentLotCount == 0) {
+            std::cout << "He thong chua co bai do nao de xoa.\n";
+            return;
+        }
+
+        int pID = readInt("Nhap ma bai do can xoa (parkID): ");
+        int index = findLotIndex(pID);
+        if (index == -1) {
+            std::cout << "Khong tim thay bai do co ID " << pID << ".\n";
+            return;
+        }
+
+        for (int i = index; i < currentLotCount - 1; ++i) {
+            parkingLots[i] = parkingLots[i + 1];
+        }
+        currentLotCount--;
+        std::cout << "Da xoa bai do ID " << pID << " khoi he thong.\n";
+    }
+
+    void removeVehicleFromLot() {
+        if (currentLotCount == 0) {
+            std::cout << "He thong chua co bai do nao.\n";
+            return;
+        }
+
+        int vID = readInt("Nhap ma xe can lay ra (vehicleID): ");
+        for (int i = 0; i < currentLotCount; ++i) {
+            if (parkingLots[i].removeVehicle(vID)) {
+                std::cout << "Da lay xe ID " << vID << " ra khoi bai do ID " << parkingLots[i].getParkID() << ".\n";
+                return;
+            }
+        }
+        std::cout << "Khong tim thay xe co ID " << vID << " trong he thong.\n";
+    }
+
+    void displayAllLots() const {
+        if (currentLotCount == 0) {
+            std::cout << "He thong hien chua co bai do nao.\n";
+            return;
+        }
+
+        std::cout << "\n--- DANH SACH TAT CA BAI DO XE (" << currentLotCount << "/" << MAX_LOTS << ") ---\n";
+        for (int i = 0; i < currentLotCount; ++i) {
+            std::cout << (i + 1) << ". Bai do ID: " << parkingLots[i].getParkID()
+                      << " | Kich thuoc: " << parkingLots[i].getSize()
+                      << " | So luong xe: " << parkingLots[i].getCurrentVehicleCount()
+                      << "/" << parkingLots[i].getMaxCapacity() << "\n";
+        }
+    }
+
+    void displayVehiclesByLot() {
+        if (currentLotCount == 0) {
+            std::cout << "He thong hien chua co bai do nao.\n";
+            return;
+        }
+
+        int pID = readInt("Nhap ma bai do can xem (parkID): ");
+        int index = findLotIndex(pID);
+        if (index == -1) {
+            std::cout << "Khong tim thay bai do co ID " << pID << ".\n";
+            return;
+        }
+
+        std::cout << "\n--- THONG TIN CHI TIET BAI DO ---\n";
+        parkingLots[index].displayLotInfo();
+    }
+
+    void listVehiclesByType() {
+        if (currentLotCount == 0) {
+            std::cout << "He thong hien chua co bai do nao.\n";
+            return;
+        }
+
+        std::string targetType = readVehicleType("Nhap loai xe can loc (Car/Motorcycle/Bicycle): ");
+        int foundCount = 0;
+
+        std::cout << "\n--- DANH SACH XE LOAI: " << targetType << " ---\n";
+        for (int i = 0; i < currentLotCount; ++i) {
+            int count = parkingLots[i].getCurrentVehicleCount();
+            for (int j = 0; j < count; ++j) {
+                Vehicle v = parkingLots[i].getVehicleAt(j);
+                if (v.getVehicleType() == targetType) {
+                    std::cout << "[Bai do ID: " << parkingLots[i].getParkID() << "] ";
+                    v.display();
+                    foundCount++;
+                }
+            }
+        }
+
+        if (foundCount == 0) {
+            std::cout << "Khong co xe loai " << targetType << " nao dang do trong he thong.\n";
+        }
+    }
+
+    void summarizeAverageFees() const {
+        if (currentLotCount == 0) {
+            std::cout << "He thong hien chua co du lieu bai do.\n";
+            return;
+        }
+
+        double sysCarFee = 0.0, sysMotoFee = 0.0, sysBikeFee = 0.0;
+        int sysCarCount = 0, sysMotoCount = 0, sysBikeCount = 0;
+
+        std::cout << "\n--- BAO CAO PHI DO XE TRUNG BINH THEO TUNG BAI ---\n";
+        for (int i = 0; i < currentLotCount; ++i) {
+            double lotCarFee = 0.0, lotMotoFee = 0.0, lotBikeFee = 0.0;
+            int lotCarCount = 0, lotMotoCount = 0, lotBikeCount = 0;
+
+            int count = parkingLots[i].getCurrentVehicleCount();
+            for (int j = 0; j < count; ++j) {
+                Vehicle v = parkingLots[i].getVehicleAt(j);
+                std::string type = v.getVehicleType();
+                double fee = v.getParkingFee();
+
+                if (type == "Car") {
+                    lotCarFee += fee;
+                    lotCarCount++;
+                    sysCarFee += fee;
+                    sysCarCount++;
+                } else if (type == "Motorcycle") {
+                    lotMotoFee += fee;
+                    lotMotoCount++;
+                    sysMotoFee += fee;
+                    sysMotoCount++;
+                } else if (type == "Bicycle") {
+                    lotBikeFee += fee;
+                    lotBikeCount++;
+                    sysBikeFee += fee;
+                    sysBikeCount++;
+                }
+            }
+
+            std::cout << "Bai do ID " << parkingLots[i].getParkID() << " (Kich thuoc " << parkingLots[i].getSize() << "):\n";
+            std::cout << std::fixed << std::setprecision(2);
+            std::cout << "  - Car (" << lotCarCount << " xe): $"
+                      << (lotCarCount > 0 ? lotCarFee / lotCarCount : 0.0) << "\n";
+            std::cout << "  - Motorcycle (" << lotMotoCount << " xe): $"
+                      << (lotMotoCount > 0 ? lotMotoFee / lotMotoCount : 0.0) << "\n";
+            std::cout << "  - Bicycle (" << lotBikeCount << " xe): $"
+                      << (lotBikeCount > 0 ? lotBikeFee / lotBikeCount : 0.0) << "\n";
+        }
+
+        std::cout << "\n--- TONG KET PHI TRUNG BINH TOAN HE THONG ---\n";
+        std::cout << std::fixed << std::setprecision(2);
+        std::cout << "  - Car (" << sysCarCount << " xe): $"
+                  << (sysCarCount > 0 ? sysCarFee / sysCarCount : 0.0) << "\n";
+        std::cout << "  - Motorcycle (" << sysMotoCount << " xe): $"
+                  << (sysMotoCount > 0 ? sysMotoFee / sysMotoCount : 0.0) << "\n";
+        std::cout << "  - Bicycle (" << sysBikeCount << " xe): $"
+                  << (sysBikeCount > 0 ? sysBikeFee / sysBikeCount : 0.0) << "\n";
+    }
+
+public:
+    SystemInterface() : currentLotCount(0) {}
+
+    bool isParkIDExists(int pID) const {
+        for (int i = 0; i < currentLotCount; ++i) {
+            if (parkingLots[i].getParkID() == pID) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool isVehicleIDExists(int vID) const {
+        for (int i = 0; i < currentLotCount; ++i) {
+            if (parkingLots[i].findVehicleIndex(vID) != -1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    int generateRandomID() {
+        return 1000 + (std::rand() % 9000);
+    }
+
+    void runMenu() {
+        int choice = 0;
+        do {
+            std::cout << "\n================ HE THONG QUAN LY BAI DO XE ================\n";
+            std::cout << "1. Tao Bai do xe moi\n";
+            std::cout << "2. Them xe vao bai do\n";
+            std::cout << "3. Xoa mot Bai do xe\n";
+            std::cout << "4. Lay xe ra khoi bai do\n";
+            std::cout << "5. Hien thi danh sach tat ca cac Bai do xe\n";
+            std::cout << "6. Hien thi danh sach xe theo bai cu the\n";
+            std::cout << "7. Liet ke xe theo loai phuong tien\n";
+            std::cout << "8. Tom tat phi do xe trung binh\n";
+            std::cout << "9. Thoat chuong trinh\n";
+            std::cout << "============================================================\n";
+
+            choice = readInt("Chon chuc nang (1 - 9): ");
+
+            switch (choice) {
+                case 1:
+                    createParkingLot();
+                    break;
+                case 2:
+                    addVehicleToLot();
+                    break;
+                case 3:
+                    removeParkingLot();
+                    break;
+                case 4:
+                    removeVehicleFromLot();
+                    break;
+                case 5:
+                    displayAllLots();
+                    break;
+                case 6:
+                    displayVehiclesByLot();
+                    break;
+                case 7:
+                    listVehiclesByType();
+                    break;
+                case 8:
+                    summarizeAverageFees();
+                    break;
+                case 9:
+                    std::cout << "Da thoat chuong trinh.\n";
+                    break;
+                default:
+                    std::cout << "Lua chon khong hop le! Vui long chon tu 1 den 9.\n";
+                    break;
+            }
+        } while (choice != 9);
+    }
+};
+
+int main() {
+    std::srand(static_cast<unsigned int>(std::time(0)));
+    SystemInterface app;
+    app.runMenu();
+    return 0;
+}
