@@ -649,3 +649,627 @@ int main() {
     app.runMenu();
     return 0;
 }
+#include <iostream>
+#include <string>
+#include <iomanip>
+#include <cstdlib>
+#include <ctime>
+#include <cctype>
+#include <limits>
+
+class InvoiceItem {
+private:
+    std::string itemName;
+    int quantity;
+    double unitPrice;
+
+public:
+    InvoiceItem() : itemName(""), quantity(0), unitPrice(0.0) {}
+
+    InvoiceItem(const std::string& name, int qty, double price)
+        : itemName(name), quantity(qty), unitPrice(price) {}
+
+    std::string getItemName() const { return itemName; }
+    int getQuantity() const { return quantity; }
+    double getUnitPrice() const { return unitPrice; }
+    double getSubTotal() const { return quantity * unitPrice; }
+
+    void setItemName(const std::string& name) { itemName = name; }
+    void setQuantity(int qty) { quantity = qty; }
+    void setUnitPrice(double price) { unitPrice = price; }
+
+    void display() const {
+        std::cout << "    - " << std::left << std::setw(20) << itemName
+                  << " | SL: " << std::right << std::setw(3) << quantity
+                  << " | Don gia: " << std::setw(10) << std::fixed << std::setprecision(2) << unitPrice
+                  << " | Thanh tien: " << std::setw(10) << getSubTotal() << " VND\n";
+    }
+};
+
+class Invoice {
+private:
+    int invoiceID;
+    std::string customerID;
+    std::string customerName;
+    std::string createdDate;
+    bool isPaid;
+    int itemCapacity;
+    int currentItemCount;
+    InvoiceItem** items;
+
+    void resizeItems(int newCapacity) {
+        InvoiceItem** newArr = new InvoiceItem*[newCapacity];
+        for (int i = 0; i < newCapacity; ++i) {
+            newArr[i] = nullptr;
+        }
+        for (int i = 0; i < currentItemCount; ++i) {
+            newArr[i] = items[i];
+        }
+        delete[] items;
+        items = newArr;
+        itemCapacity = newCapacity;
+    }
+
+    void clearItems() {
+        if (items != nullptr) {
+            for (int i = 0; i < currentItemCount; ++i) {
+                delete items[i];
+                items[i] = nullptr;
+            }
+            delete[] items;
+            items = nullptr;
+        }
+        currentItemCount = 0;
+    }
+
+public:
+    Invoice(int id = 0, const std::string& custID = "", const std::string& custName = "", const std::string& date = "")
+        : invoiceID(id), customerID(custID), customerName(custName), createdDate(date),
+          isPaid(false), itemCapacity(2), currentItemCount(0) {
+        items = new InvoiceItem*[itemCapacity];
+        for (int i = 0; i < itemCapacity; ++i) {
+            items[i] = nullptr;
+        }
+    }
+
+    ~Invoice() {
+        clearItems();
+    }
+
+    Invoice(const Invoice& other)
+        : invoiceID(other.invoiceID), customerID(other.customerID), customerName(other.customerName),
+          createdDate(other.createdDate), isPaid(other.isPaid),
+          itemCapacity(other.itemCapacity), currentItemCount(other.currentItemCount) {
+        items = new InvoiceItem*[itemCapacity];
+        for (int i = 0; i < itemCapacity; ++i) {
+            items[i] = nullptr;
+        }
+        for (int i = 0; i < currentItemCount; ++i) {
+            if (other.items[i] != nullptr) {
+                items[i] = new InvoiceItem(*other.items[i]);
+            }
+        }
+    }
+
+    Invoice& operator=(const Invoice& other) {
+        if (this == &other) {
+            return *this;
+        }
+        clearItems();
+        invoiceID = other.invoiceID;
+        customerID = other.customerID;
+        customerName = other.customerName;
+        createdDate = other.createdDate;
+        isPaid = other.isPaid;
+        itemCapacity = other.itemCapacity;
+        currentItemCount = other.currentItemCount;
+
+        items = new InvoiceItem*[itemCapacity];
+        for (int i = 0; i < itemCapacity; ++i) {
+            items[i] = nullptr;
+        }
+        for (int i = 0; i < currentItemCount; ++i) {
+            if (other.items[i] != nullptr) {
+                items[i] = new InvoiceItem(*other.items[i]);
+            }
+        }
+        return *this;
+    }
+
+    int getInvoiceID() const { return invoiceID; }
+    std::string getCustomerID() const { return customerID; }
+    std::string getCustomerName() const { return customerName; }
+    std::string getCreatedDate() const { return createdDate; }
+    bool getIsPaid() const { return isPaid; }
+    int getCurrentItemCount() const { return currentItemCount; }
+
+    void setCustomerName(const std::string& name) { customerName = name; }
+    void setCreatedDate(const std::string& date) { createdDate = date; }
+    void setPaidStatus(bool status) { isPaid = status; }
+
+    void addItem(const InvoiceItem& item) {
+        if (currentItemCount == itemCapacity) {
+            resizeItems(itemCapacity * 2);
+        }
+        items[currentItemCount] = new InvoiceItem(item);
+        currentItemCount++;
+    }
+
+    bool removeItem(int index) {
+        if (index < 0 || index >= currentItemCount) {
+            return false;
+        }
+        delete items[index];
+        for (int i = index; i < currentItemCount - 1; ++i) {
+            items[i] = items[i + 1];
+        }
+        items[currentItemCount - 1] = nullptr;
+        currentItemCount--;
+        return true;
+    }
+
+    double calculateTotal() const {
+        double total = 0.0;
+        for (int i = 0; i < currentItemCount; ++i) {
+            if (items[i] != nullptr) {
+                total += items[i]->getSubTotal();
+            }
+        }
+        return total;
+    }
+
+    void displaySummary() const {
+        std::cout << "Ma HD: " << std::setw(5) << invoiceID
+                  << " | Ma KH: " << std::left << std::setw(8) << customerID
+                  << " | Ten KH: " << std::setw(18) << customerName
+                  << " | Ngay: " << std::setw(10) << createdDate
+                  << " | Tong tien: " << std::right << std::setw(12) << std::fixed << std::setprecision(2) << calculateTotal() << " VND"
+                  << " | Trang thai: " << (isPaid ? "DA THANH TOAN" : "CHUA THANH TOAN") << "\n";
+    }
+
+    void displayDetail() const {
+        std::cout << "--------------------------------------------------------------------------------\n";
+        std::cout << "HOA DON #" << invoiceID << " | Khach hang: " << customerName << " (" << customerID << ")\n";
+        std::cout << "Ngay lap: " << createdDate << " | Trang thai: " << (isPaid ? "DA THANH TOAN" : "CHUA THANH TOAN") << "\n";
+        std::cout << "Danh sach mat hang (" << currentItemCount << "):\n";
+        if (currentItemCount == 0) {
+            std::cout << "    (Chua co mat hang nao)\n";
+        } else {
+            for (int i = 0; i < currentItemCount; ++i) {
+                if (items[i] != nullptr) {
+                    std::cout << "  [" << (i + 1) << "]";
+                    items[i]->display();
+                }
+            }
+        }
+        std::cout << "TONG CONG: " << std::fixed << std::setprecision(2) << calculateTotal() << " VND\n";
+        std::cout << "--------------------------------------------------------------------------------\n";
+    }
+};
+
+class InvoiceSystem {
+private:
+    int invoiceCapacity;
+    int currentInvoiceCount;
+    Invoice** invoices;
+    std::string ownerPin;
+
+    void resizeSystem(int newCapacity) {
+        Invoice** newArr = new Invoice*[newCapacity];
+        for (int i = 0; i < newCapacity; ++i) {
+            newArr[i] = nullptr;
+        }
+        for (int i = 0; i < currentInvoiceCount; ++i) {
+            newArr[i] = invoices[i];
+        }
+        delete[] invoices;
+        invoices = newArr;
+        invoiceCapacity = newCapacity;
+    }
+
+    void clearSystem() {
+        if (invoices != nullptr) {
+            for (int i = 0; i < currentInvoiceCount; ++i) {
+                delete invoices[i];
+                invoices[i] = nullptr;
+            }
+            delete[] invoices;
+            invoices = nullptr;
+        }
+        currentInvoiceCount = 0;
+    }
+
+    int readInt(const std::string& prompt) {
+        int value;
+        while (true) {
+            std::cout << prompt;
+            std::cin >> value;
+            if (std::cin.fail()) {
+                std::cin.clear();
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                std::cout << "Loi nhap lieu! Vui long nhap so nguyen hop le.\n";
+            } else {
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                return value;
+            }
+        }
+    }
+
+    double readDouble(const std::string& prompt) {
+        double value;
+        while (true) {
+            std::cout << prompt;
+            std::cin >> value;
+            if (std::cin.fail() || value < 0) {
+                std::cin.clear();
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                std::cout << "Loi nhap lieu! Vui long nhap so thuc >= 0.\n";
+            } else {
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                return value;
+            }
+        }
+    }
+
+    std::string readNonEmptyString(const std::string& prompt) {
+        std::string input;
+        while (true) {
+            std::cout << prompt;
+            std::getline(std::cin, input);
+            if (!input.empty()) {
+                return input;
+            }
+            std::cout << "Khong duoc de trong! Vui long nhap lai.\n";
+        }
+    }
+
+    int findInvoiceIndex(int invID) const {
+        for (int i = 0; i < currentInvoiceCount; ++i) {
+            if (invoices[i] != nullptr && invoices[i]->getInvoiceID() == invID) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    int generateUniqueInvoiceID() const {
+        int id = 1000 + (std::rand() % 9000);
+        while (findInvoiceIndex(id) != -1) {
+            id = 1000 + (std::rand() % 9000);
+        }
+        return id;
+    }
+
+    void ownerCreateInvoice() {
+        int id = readInt("Nhap ma hoa don (invoiceID): ");
+        if (findInvoiceIndex(id) != -1) {
+            int newID = generateUniqueInvoiceID();
+            std::cout << "Canh bao: Ma hoa don " << id << " da ton tai! Tu dong gan ma moi: " << newID << "\n";
+            id = newID;
+        }
+
+        std::string custID = readNonEmptyString("Nhap ma khach hang (VD: KH01): ");
+        std::string custName = readNonEmptyString("Nhap ten khach hang: ");
+        std::string date = readNonEmptyString("Nhap ngay lap (DD/MM/YYYY): ");
+
+        if (currentInvoiceCount == invoiceCapacity) {
+            resizeSystem(invoiceCapacity * 2);
+        }
+
+        Invoice* newInv = new Invoice(id, custID, custName, date);
+
+        int itemCount = readInt("Nhap so luong mat hang trong hoa don: ");
+        for (int i = 0; i < itemCount; ++i) {
+            std::cout << "  Mat hang thu " << (i + 1) << ":\n";
+            std::string name = readNonEmptyString("    Ten mat hang: ");
+            int qty = readInt("    So luong: ");
+            while (qty <= 0) {
+                std::cout << "    So luong phai > 0.\n";
+                qty = readInt("    So luong: ");
+            }
+            double price = readDouble("    Don gia (VND): ");
+            newInv->addItem(InvoiceItem(name, qty, price));
+        }
+
+        invoices[currentInvoiceCount] = newInv;
+        currentInvoiceCount++;
+        std::cout << "Tao hoa don #" << id << " thanh cong! Tong tien: "
+                  << std::fixed << std::setprecision(2) << newInv->calculateTotal() << " VND\n";
+    }
+
+    void ownerAddItemToInvoice() {
+        int id = readInt("Nhap ma hoa don can them mat hang: ");
+        int idx = findInvoiceIndex(id);
+        if (idx == -1) {
+            std::cout << "Khong tim thay hoa don #" << id << ".\n";
+            return;
+        }
+
+        std::string name = readNonEmptyString("Ten mat hang: ");
+        int qty = readInt("So luong: ");
+        while (qty <= 0) {
+            std::cout << "So luong phai > 0.\n";
+            qty = readInt("So luong: ");
+        }
+        double price = readDouble("Don gia (VND): ");
+        invoices[idx]->addItem(InvoiceItem(name, qty, price));
+        std::cout << "Da them mat hang vao hoa don #" << id << ".\n";
+    }
+
+    void ownerUpdatePaymentStatus() {
+        int id = readInt("Nhap ma hoa don can cap nhat trang thai: ");
+        int idx = findInvoiceIndex(id);
+        if (idx == -1) {
+            std::cout << "Khong tim thay hoa don #" << id << ".\n";
+            return;
+        }
+
+        int st = readInt("Chon trang thai (1: Da thanh toan, 0: Chua thanh toan): ");
+        invoices[idx]->setPaidStatus(st == 1);
+        std::cout << "Cap nhat trang thai hoa don #" << id << " thanh cong.\n";
+    }
+
+    void ownerDeleteInvoice() {
+        int id = readInt("Nhap ma hoa don can xoa: ");
+        int idx = findInvoiceIndex(id);
+        if (idx == -1) {
+            std::cout << "Khong tim thay hoa don #" << id << ".\n";
+            return;
+        }
+
+        delete invoices[idx];
+        for (int i = idx; i < currentInvoiceCount - 1; ++i) {
+            invoices[i] = invoices[i + 1];
+        }
+        invoices[currentInvoiceCount - 1] = nullptr;
+        currentInvoiceCount--;
+        std::cout << "Da xoa hoa don #" << id << " khoi he thong.\n";
+    }
+
+    void ownerDisplayAllInvoices() const {
+        if (currentInvoiceCount == 0) {
+            std::cout << "He thong hien chua co hoa don nao.\n";
+            return;
+        }
+        std::cout << "\n--- DANH SACH TAT CA HOA DON (" << currentInvoiceCount << ") ---\n";
+        for (int i = 0; i < currentInvoiceCount; ++i) {
+            if (invoices[i] != nullptr) {
+                invoices[i]->displaySummary();
+            }
+        }
+    }
+
+    void ownerViewInvoiceDetail() {
+        int id = readInt("Nhap ma hoa don can xem chi tiet: ");
+        int idx = findInvoiceIndex(id);
+        if (idx == -1) {
+            std::cout << "Khong tim thay hoa don #" << id << ".\n";
+            return;
+        }
+        invoices[idx]->displayDetail();
+    }
+
+    void ownerRevenueReport() const {
+        double totalPaid = 0.0;
+        double totalUnpaid = 0.0;
+        int paidCount = 0;
+        int unpaidCount = 0;
+
+        for (int i = 0; i < currentInvoiceCount; ++i) {
+            if (invoices[i] != nullptr) {
+                if (invoices[i]->getIsPaid()) {
+                    totalPaid += invoices[i]->calculateTotal();
+                    paidCount++;
+                } else {
+                    totalUnpaid += invoices[i]->calculateTotal();
+                    unpaidCount++;
+                }
+            }
+        }
+
+        std::cout << "\n--- BAO CAO DOANH THU CUA CHU CUA HANG ---\n";
+        std::cout << std::fixed << std::setprecision(2);
+        std::cout << "  - Tong so hoa don       : " << currentInvoiceCount << "\n";
+        std::cout << "  - Da thanh toan (" << paidCount << " HD) : " << totalPaid << " VND\n";
+        std::cout << "  - Cong no chua thu (" << unpaidCount << " HD): " << totalUnpaid << " VND\n";
+        std::cout << "  - Tong gia tri phat hanh: " << (totalPaid + totalUnpaid) << " VND\n";
+    }
+
+    void runOwnerMenu() {
+        std::string pin = readNonEmptyString("Nhap ma PIN Chu cua hang (mac dinh: 1234): ");
+        if (pin != ownerPin) {
+            std::cout << "Sai ma PIN! Tu choi truy cap.\n";
+            return;
+        }
+
+        int choice = 0;
+        do {
+            std::cout << "\n================ MENU CHU CUA HANG (OWNER) ================\n";
+            std::cout << "1. Tao hoa don moi\n";
+            std::cout << "2. Them mat hang vao hoa don co san\n";
+            std::cout << "3. Cap nhat trang thai thanh toan hoa don\n";
+            std::cout << "4. Xoa hoa don\n";
+            std::cout << "5. Xem danh sach tat ca hoa don\n";
+            std::cout << "6. Xem chi tiet mot hoa don\n";
+            std::cout << "7. Bao cao doanh thu & cong no\n";
+            std::cout << "8. Doi ma PIN chu cua hang\n";
+            std::cout << "9. Dang xuat ve man hinh chinh\n";
+            std::cout << "===========================================================\n";
+
+            choice = readInt("Chon chuc nang (1 - 9): ");
+            switch (choice) {
+                case 1: ownerCreateInvoice(); break;
+                case 2: ownerAddItemToInvoice(); break;
+                case 3: ownerUpdatePaymentStatus(); break;
+                case 4: ownerDeleteInvoice(); break;
+                case 5: ownerDisplayAllInvoices(); break;
+                case 6: ownerViewInvoiceDetail(); break;
+                case 7: ownerRevenueReport(); break;
+                case 8:
+                    ownerPin = readNonEmptyString("Nhap ma PIN moi: ");
+                    std::cout << "Da cap nhat ma PIN thanh cong.\n";
+                    break;
+                case 9:
+                    std::cout << "Dang xuat khoi che do Chu cua hang.\n";
+                    break;
+                default:
+                    std::cout << "Lua chon khong hop le!\n";
+                    break;
+            }
+        } while (choice != 9);
+    }
+
+    void customerViewMyInvoices(const std::string& custID) const {
+        int count = 0;
+        double totalSpent = 0.0;
+        double totalDebt = 0.0;
+
+        std::cout << "\n--- DANH SACH HOA DON CUA KHACH HANG [" << custID << "] ---\n";
+        for (int i = 0; i < currentInvoiceCount; ++i) {
+            if (invoices[i] != nullptr && invoices[i]->getCustomerID() == custID) {
+                invoices[i]->displaySummary();
+                count++;
+                if (invoices[i]->getIsPaid()) {
+                    totalSpent += invoices[i]->calculateTotal();
+                } else {
+                    totalDebt += invoices[i]->calculateTotal();
+                }
+            }
+        }
+
+        if (count == 0) {
+            std::cout << "Khong tim thay hoa don nao cho ma khach hang " << custID << ".\n";
+        } else {
+            std::cout << std::fixed << std::setprecision(2);
+            std::cout << "Tong so hoa don: " << count
+                      << " | Da thanh toan: " << totalSpent << " VND"
+                      << " | Chua thanh toan: " << totalDebt << " VND\n";
+        }
+    }
+
+    void customerViewInvoiceDetail(const std::string& custID) {
+        int id = readInt("Nhap ma hoa don ban muon xem chi tiet: ");
+        int idx = findInvoiceIndex(id);
+        if (idx == -1 || invoices[idx]->getCustomerID() != custID) {
+            std::cout << "Khong tim thay hoa don #" << id << " thuoc tai khoan cua ban.\n";
+            return;
+        }
+        invoices[idx]->displayDetail();
+    }
+
+    void customerPayInvoice(const std::string& custID) {
+        int id = readInt("Nhap ma hoa don can thanh toan: ");
+        int idx = findInvoiceIndex(id);
+        if (idx == -1 || invoices[idx]->getCustomerID() != custID) {
+            std::cout << "Khong tim thay hoa don #" << id << " thuoc tai khoan cua ban.\n";
+            return;
+        }
+        if (invoices[idx]->getIsPaid()) {
+            std::cout << "Hoa don #" << id << " da duoc thanh toan truoc do.\n";
+            return;
+        }
+
+        invoices[idx]->displayDetail();
+        int confirm = readInt("Xac nhan thanh toan hoa don nay? (1: Dong y, 0: Huy): ");
+        if (confirm == 1) {
+            invoices[idx]->setPaidStatus(true);
+            std::cout << "Thanh toan thanh cong hoa don #" << id << "! Cam on quy khach.\n";
+        } else {
+            std::cout << "Da huy thao tac thanh toan.\n";
+        }
+    }
+
+    void runCustomerMenu() {
+        std::string custID = readNonEmptyString("Nhap ma khach hang cua ban (VD: KH01): ");
+        int choice = 0;
+        do {
+            std::cout << "\n================ MENU KHACH HANG (" << custID << ") ================\n";
+            std::cout << "1. Xem danh sach hoa don cua toi\n";
+            std::cout << "2. Xem chi tiet mot hoa don\n";
+            std::cout << "3. Thanh toan hoa don\n";
+            std::cout << "4. Quay lai man hinh chinh\n";
+            std::cout << "=========================================================\n";
+
+            choice = readInt("Chon chuc nang (1 - 4): ");
+            switch (choice) {
+                case 1: customerViewMyInvoices(custID); break;
+                case 2: customerViewInvoiceDetail(custID); break;
+                case 3: customerPayInvoice(custID); break;
+                case 4: std::cout << "Thoat che do Khach hang.\n"; break;
+                default: std::cout << "Lua chon khong hop le!\n"; break;
+            }
+        } while (choice != 4);
+    }
+
+public:
+    InvoiceSystem() : invoiceCapacity(5), currentInvoiceCount(0), ownerPin("1234") {
+        invoices = new Invoice*[invoiceCapacity];
+        for (int i = 0; i < invoiceCapacity; ++i) {
+            invoices[i] = nullptr;
+        }
+    }
+
+    ~InvoiceSystem() {
+        clearSystem();
+    }
+
+    InvoiceSystem(const InvoiceSystem& other)
+        : invoiceCapacity(other.invoiceCapacity), currentInvoiceCount(other.currentInvoiceCount), ownerPin(other.ownerPin) {
+        invoices = new Invoice*[invoiceCapacity];
+        for (int i = 0; i < invoiceCapacity; ++i) {
+            invoices[i] = nullptr;
+        }
+        for (int i = 0; i < currentInvoiceCount; ++i) {
+            if (other.invoices[i] != nullptr) {
+                invoices[i] = new Invoice(*other.invoices[i]);
+            }
+        }
+    }
+
+    InvoiceSystem& operator=(const InvoiceSystem& other) {
+        if (this == &other) {
+            return *this;
+        }
+        clearSystem();
+        invoiceCapacity = other.invoiceCapacity;
+        currentInvoiceCount = other.currentInvoiceCount;
+        ownerPin = other.ownerPin;
+
+        invoices = new Invoice*[invoiceCapacity];
+        for (int i = 0; i < invoiceCapacity; ++i) {
+            invoices[i] = nullptr;
+        }
+        for (int i = 0; i < currentInvoiceCount; ++i) {
+            if (other.invoices[i] != nullptr) {
+                invoices[i] = new Invoice(*other.invoices[i]);
+            }
+        }
+        return *this;
+    }
+
+    void run() {
+        int role = 0;
+        do {
+            std::cout << "\n================ HE THONG QUAN LY HOA DON ================\n";
+            std::cout << "1. Dang nhap vai tro CHU CUA HANG (Owner)\n";
+            std::cout << "2. Dang nhap vai tro KHACH HANG (Customer)\n";
+            std::cout << "3. Thoat chuong trinh\n";
+            std::cout << "==========================================================\n";
+
+            role = readInt("Chon vai tro (1 - 3): ");
+            switch (role) {
+                case 1: runOwnerMenu(); break;
+                case 2: runCustomerMenu(); break;
+                case 3: std::cout << "Da thoat chuong trinh va giai phong bo nho.\n"; break;
+                default: std::cout << "Lua chon khong hop le!\n"; break;
+            }
+        } while (role != 3);
+    }
+};
+
+int main() {
+    std::srand(static_cast<unsigned int>(std::time(0)));
+    InvoiceSystem app;
+    app.run();
+    return 0;
+}
